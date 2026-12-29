@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#05030a">
+    <title>Расписание</title>
+    <script>
+        // Тема применяется до первого кадра, чтобы не было вспышки светлого фона
+        document.documentElement.classList.add(
+            localStorage.getItem("offline_pairs_theme_v1") === "light" ? "light-theme" : "dark-theme"
+        );
+    </script>
+    <style>
+        /* ============================================================
+           ДИЗАЙН-ТОКЕНЫ (тёмная тема — неоновый космос)
+           ============================================================ */
+        :root {
+            --bg-void: #05030a;
+            --surface-1: rgba(255, 255, 255, 0.045);
+            --surface-2: rgba(255, 255, 255, 0.08);
+            --border-subtle: rgba(255, 255, 255, 0.09);
+            --border-glow: rgba(192, 132, 252, 0.45);
+            --text-primary: #ffffff;
+            --text-secondary: rgba(235, 226, 255, 0.65);
+            --text-tertiary: rgba(235, 226, 255, 0.38);
+            --accent-1: #a855f7;
+            --accent-2: #7e22ce;
+            --accent-pink: #ec4899;
+            --glow-purple: rgba(168, 85, 247, 0.42);
+            --glow-pink: rgba(236, 72, 153, 0.45);
+            --on-accent: #ffffff;
+            --soft-purple-text: #e9d5ff;
+            --pale-purple-text: #d8b4fe;
+            --pink-soft-text: #fbcfe8;
+            --ambient-bg: radial-gradient(ellipse at 50% -10%, #1d0c3b 0%, #070410 65%, #030206 100%);
+            --glass-card: linear-gradient(145deg, rgba(255, 255, 255, 0.065), rgba(168, 85, 247, 0.03));
+            --glass-card-hover: rgba(192, 132, 252, 0.38);
+            --panel-bg: rgba(15, 10, 28, 0.55);
+            --sheet-bg: rgba(16, 11, 28, 0.96);
+            --input-bg: rgba(255, 255, 255, 0.05);
+            --input-focus-bg: rgba(168, 85, 247, 0.08);
+            --track-bg: rgba(0, 0, 0, 0.35);
+            --track-bg-soft: rgba(0, 0, 0, 0.28);
+            --thumb-bg: rgba(255, 255, 255, 0.11);
+            --thumb-border: rgba(255, 255, 255, 0.14);
+            --divider: rgba(255, 255, 255, 0.08);
+            --toast-bg: rgba(20, 14, 36, 0.94);
+            --backdrop-bg: rgba(3, 2, 8, 0.72);
+            --weekend-text: rgba(235, 226, 255, 0.30);
+            --chip-purple-bg: rgba(168, 85, 247, 0.2);
+            --chip-purple-border: rgba(168, 85, 247, 0.35);
+            --fab-icon-bg: rgba(18, 12, 34, 0.8);
+            --btn-glass-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.035));
+            --btn-glass-bg-hover: linear-gradient(160deg, rgba(168, 85, 247, 0.22), rgba(126, 34, 206, 0.12));
+            --btn-glass-border: rgba(255, 255, 255, 0.12);
+            --btn-glass-hilite: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);
+            --shadow-deep: 0 12px 36px rgba(0, 0, 0, 0.4);
+            --select-opt-bg: #140d24;
+            --live-glow: rgba(168, 85, 247, 0.22);
+        }
+
+        /* ============================================================
+           ДИЗАЙН-ТОКЕНЫ (светлая тема — лавандово-жемчужное стекло)
+           ============================================================ */
+        :root.light-theme {
+            --bg-void: #f4f0ff;
+            --surface-1: rgba(255, 255, 255, 0.72);
+            --surface-2: rgba(255, 255, 255, 0.92);
+            --border-subtle: rgba(24, 17, 38, 0.10);
+            --border-glow: rgba(168, 85, 247, 0.38);
+            --text-primary: #181126;
+            --text-secondary: rgba(40, 28, 66, 0.66);
+            --text-tertiary: rgba(40, 28, 66, 0.42);
+            --glow-purple: rgba(168, 85, 247, 0.30);
+            --glow-pink: rgba(236, 72, 153, 0.30);
+            --soft-purple-text: #6d28d9;
+            --pale-purple-text: #7c3aed;
+            --pink-soft-text: #be185d;
+            --ambient-bg: radial-gradient(ellipse at 50% -10%, #fdfbff 0%, #ebe4ff 58%, #e9e2fb 100%);
+            --glass-card: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
+            --glass-card-hover: rgba(168, 85, 247, 0.35);
+            --panel-bg: rgba(255, 255, 255, 0.60);
+            --sheet-bg: rgba(255, 255, 255, 0.93);
+            --input-bg: rgba(255, 255, 255, 0.78);
+            --input-focus-bg: rgba(168, 85, 247, 0.07);
+            --track-bg: rgba(255, 255, 255, 0.52);
+            --track-bg-soft: rgba(255, 255, 255, 0.45);
+            --thumb-bg: rgba(255, 255, 255, 0.96);
+            --thumb-border: rgba(24, 17, 38, 0.07);
+            --divider: rgba(24, 17, 38, 0.08);
+            --toast-bg: rgba(255, 255, 255, 0.96);
+            --backdrop-bg: rgba(45, 28, 80, 0.32);
+            --weekend-text: rgba(24, 17, 38, 0.30);
+            --chip-purple-bg: rgba(168, 85, 247, 0.12);
+            --chip-purple-border: rgba(168, 85, 247, 0.30);
+            --fab-icon-bg: rgba(255, 255, 255, 0.82);
+            --btn-glass-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.55));
+            --btn-glass-bg-hover: linear-gradient(160deg, rgba(168, 85, 247, 0.16), rgba(126, 34, 206, 0.08));
+            --btn-glass-border: rgba(24, 17, 38, 0.09);
+            --btn-glass-hilite: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            --shadow-soft: 0 8px 24px rgba(93, 62, 160, 0.14);
+            --shadow-deep: 0 12px 36px rgba(93, 62, 160, 0.16);
+            --select-opt-bg: #ffffff;
+            --live-glow: rgba(168, 85, 247, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html { color-scheme: dark; }
+        :root.light-theme { color-scheme: light; }
+
+        body {
+            min-height: 100vh;
+            background-color: var(--bg-void);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.45s ease, color 0.45s ease;
+        }
+
+        /* Живой неоновый фон: размытые сферы — космос или пастельная дымка */
+        .ambient-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+            background: var(--ambient-bg);
+            transition: background 0.45s ease;
+        }
+
+        .nebula {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(95px);
+            will-change: transform, opacity;
+            animation: nebulaDrift 16s ease-in-out infinite alternate;
+            transition: background 0.45s ease;
+        }
+
+        .nebula-1 {
+            width: 380px;
+            height: 380px;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.55), rgba(107, 33, 168, 0));
+            top: -120px;
+            left: -80px;
+        }
+
+        .nebula-2 {
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.42), rgba(147, 51, 234, 0));
+            top: 25%;
+            right: -110px;
+            animation-duration: 21s;
+            animation-delay: -5s;
+        }
+
+        .nebula-3 {
+            width: 420px;
+            height: 420px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.38), rgba(79, 70, 229, 0));
+            bottom: -140px;
+            left: 5%;
+            animation-duration: 24s;
+            animation-delay: -10s;
+        }
+
+        .light-theme .nebula-1 {
+            background: radial-gradient(circle, rgba(167, 139, 250, 0.50), rgba(167, 139, 250, 0));
+        }
+        .light-theme .nebula-2 {
+            background: radial-gradient(circle, rgba(244, 114, 182, 0.42), rgba(244, 114, 182, 0));
+        }
+        .light-theme .nebula-3 {
+            background: radial-gradient(circle, rgba(196, 181, 253, 0.55), rgba(196, 181, 253, 0));
+        }
+        .light-theme .nebula { filter: blur(80px); }
+
+        @keyframes nebulaDrift {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.65; }
+            50% { transform: translate(30px, 40px) scale(1.14); opacity: 0.85; }
+            100% { transform: translate(-20px, 15px) scale(0.95); opacity: 0.6; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .nebula { animation: none; }
+        }
+
+        .app {
+            width: 100%;
+            max-width: 440px;
+            padding: 24px 16px 110px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Шапка */
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .main-title {
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            line-height: 1.05;
+            background: linear-gradient(135deg, #ffffff 35%, #d8b4fe 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .light-theme .main-title {
+            background: linear-gradient(135deg, #181126 38%, #7e22ce 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .sub-meta {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .sub-dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--accent-1);
+            box-shadow: 0 0 8px var(--accent-1);
+        }
+
+        .quick-actions {
+            display: flex;
+            background: var(--surface-1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 3px;
+            gap: 2px;
+            box-shadow: var(--btn-glass-hilite), 0 4px 14px var(--shadow-soft);
+        }
+
+        .quick-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 11px;
+            border-radius: 11px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .quick-btn.is-current {
+            background: var(--chip-purple-bg);
+            color: var(--soft-purple-text);
+        }
+
+        .quick-btn:active { transform: scale(0.93); }
+
+        /* Живые часы */
+        .live-clock {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            background: var(--glass-card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 10px 16px;
+            box-shadow: var(--btn-glass-hilite), 0 6px 18px var(--shadow-soft);
+        }
+
+        .clock-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--chip-purple-bg);
+            border: 1px solid var(--chip-purple-border);
+            color: var(--pale-purple-text);
+        }
+
+        .clock-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .clock-time {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+            text-shadow: 0 0 18px var(--glow-purple), 0 0 36px var(--glow-purple);
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .light-theme .clock-time {
+            text-shadow: 0 0 12px rgba(168, 85, 247, 0.18);
+        }
+
+        .clock-sec {
+            font-size: 0.66em;
+            font-weight: 700;
+            color: var(--pale-purple-text);
+        }
+
+        .clock-sep {
+            width: 1px;
+            height: 22px;
+            background: var(--divider);
+            margin: 0 2px;
+            min-width: 1px;
+        }
+
+        .clock-date {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            line-height: 1.25;
+            min-width: 0;
+        }
+
+        @media (max-width: 380px) {
+            .live-clock { gap: 10px; padding: 9px 13px; }
+            .clock-time { font-size: 20px; }
+        }
+
+        /* Кнопка переключения темы */
+        .theme-toggle {
+            width: 40px;
+            height: 40px;
+            min-width: 40px;
+            border-radius: 13px;
+            border: 1px solid var(--btn-glass-border);
+            background: var(--btn-glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: var(--text-primary);
+            font-size: 17px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--btn-glass-hilite), 0 4px 14px var(--shadow-soft);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.2s ease;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-1px);
+            box-shadow: var(--btn-glass-hilite), 0 8px 20px var(--glow-purple);
+        }
+        .theme-toggle:active { transform: scale(0.92); }
+
+        /* Стеклянный док управления */
+        .control-dock {
+            background: var(--panel-bg);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 24px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: background 0.45s ease;
+        }
+
+        /* Полоска профилей */
+        .profiles-strip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .profiles-strip::-webkit-scrollbar { display: none; }
+
+        .prof-pill {
+            height: 34px;
+            padding: 0 14px;
+            border-radius: 12px;
+            background: var(--surface-1);
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .prof-pill.active {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(126, 34, 206, 0.22));
+            border-color: rgba(192, 132, 252, 0.5);
+            color: var(--on-accent);
+            box-shadow: 0 2px 12px var(--glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+
+        .prof-pill:active { transform: scale(0.95); }
+
+        .prof-x {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.75);
+            transition: background 0.2s;
+        }
+        .prof-x:hover { background: rgba(236, 72, 153, 0.5); color: #fff; }
+
+        .prof-add {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 12px;
+            background: var(--btn-glass-bg);
+            border: 1px solid var(--chip-purple-border);
+            color: var(--soft-purple-text);
+            font-size: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--btn-glass-hilite), 0 3px 10px var(--glow-purple);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.2s ease;
+        }
+        .prof-add:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-1px);
+            box-shadow: var(--btn-glass-hilite), 0 6px 16px var(--glow-purple);
+        }
+        .prof-add:active { transform: scale(0.9); }
+
+        /* Переключатель недели + кнопка запоминания */
+        .week-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .week-track {
+            flex: 1;
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background: var(--track-bg);
+            border-radius: 14px;
+            padding: 3px;
+            border: 1px solid var(--border-subtle);
+            transition: background 0.45s ease;
+        }
+
+        .week-thumb {
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            left: 3px;
+            width: calc(50% - 3px);
+            background: var(--thumb-bg);
+            border: 1px solid var(--thumb-border);
+            border-radius: 11px;
+            box-shadow: 0 2px 8px var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), background 0.45s ease;
+            pointer-events: none;
+        }
+
+        .week-btn {
+            position: relative;
+            z-index: 1;
+            height: 34px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: color 0.25s ease;
+        }
+        .week-btn.active { color: var(--text-primary); }
+
+        .real-week-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--accent-1);
+            box-shadow: 0 0 6px var(--accent-1);
+        }
+
+        /* Единый стиль дорогого стекла для кнопок действий */
+        .week-pin-btn,
+        .cancel-day-btn,
+        .btn-mini-submit,
+        .undo-btn,
+        .vac-del,
+        .sync-item,
+        .btn-icon-fab {
+            background: var(--btn-glass-bg);
+            border: 1px solid var(--btn-glass-border);
+            box-shadow: var(--btn-glass-hilite), 0 4px 14px var(--shadow-soft);
+            transition:
+                transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.25s ease,
+                border-color 0.2s ease,
+                background 0.25s ease;
+        }
+
+        .week-pin-btn:hover,
+        .cancel-day-btn:hover,
+        .btn-mini-submit:hover,
+        .undo-btn:hover,
+        .vac-del:hover,
+        .sync-item:hover,
+        .btn-icon-fab:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-1px);
+            box-shadow: var(--btn-glass-hilite), 0 8px 20px var(--glow-purple);
+        }
+
+        .week-pin-btn:active,
+        .cancel-day-btn:active,
+        .btn-mini-submit:active,
+        .undo-btn:active,
+        .vac-del:active,
+        .sync-item:active,
+        .btn-icon-fab:active { transform: scale(0.96); }
+
+        .week-pin-btn {
+            height: 40px;
+            padding: 0 11px;
+            border-radius: 13px;
+            color: var(--soft-purple-text);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        /* Сетка дней недели */
+        .days-track {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            background: var(--track-bg-soft);
+            border-radius: 15px;
+            padding: 4px;
+            border: 1px solid var(--border-subtle);
+            transition: background 0.45s ease;
+        }
+
+        .day-thumb {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            width: calc((100% - 8px - 24px) / 7);
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            border-radius: 11px;
+            box-shadow: 0 4px 16px var(--glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .day-cell {
+            position: relative;
+            z-index: 1;
+            height: 38px;
+            background: transparent;
+            border: none;
+            border-radius: 11px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+            transition: color 0.25s ease, transform 0.15s ease;
+        }
+
+        /* Жесткие выходные основного профиля: мягкий приглушенный оттенок */
+        .day-cell.weekend { color: var(--weekend-text); }
+        .day-cell.active { color: var(--on-accent); font-weight: 700; }
+        .day-cell:active { transform: scale(0.92); }
+
+        .day-dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: transparent;
+            transition: background 0.25s ease;
+        }
+        .day-cell.has-lessons .day-dot { background: rgba(192, 132, 252, 0.65); }
+        .day-cell.weekend.has-lessons .day-dot { background: rgba(251, 207, 232, 0.65); }
+        .day-cell.active .day-dot { background: #ffffff; }
+
+        /* Карточки пар */
+        .lessons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .lessons-container.fade-out {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        .lesson-card {
+            position: relative;
+            background: var(--glass-card);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 15px 16px;
+            display: grid;
+            grid-template-columns: 64px 1fr auto;
+            gap: 14px;
+            align-items: center;
+            box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            animation: cardSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+            cursor: pointer;
+            transition: border-color 0.2s ease, transform 0.15s ease, background 0.45s ease;
+        }
+
+        .lesson-card:hover {
+            border-color: var(--glass-card-hover);
+        }
+
+        .lesson-card:active {
+            transform: scale(0.985);
+        }
+
+        .lesson-card.is-live {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.12));
+            border-color: rgba(192, 132, 252, 0.6);
+            box-shadow: 0 8px 28px var(--glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        @keyframes cardSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .lesson-card, .empty-card, .notice-card, .vac-item {
+                animation: none;
+            }
+        }
+
+        .time-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+            border-right: 1px solid var(--divider);
+            padding-right: 10px;
+        }
+
+        .t-start {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .t-end {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-tertiary);
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .info-col {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .subj-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.28;
+            word-wrap: break-word;
+        }
+
+        .tags-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tag-room {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--soft-purple-text);
+            background: var(--chip-purple-bg);
+            border: 1px solid var(--chip-purple-border);
+            padding: 2px 8px;
+            border-radius: 7px;
+        }
+
+        .tag-week {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--text-tertiary);
+            background: var(--surface-1);
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        .tag-note {
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 170px;
+        }
+
+        .tag-live {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            color: var(--on-accent);
+            background: linear-gradient(90deg, var(--accent-1), var(--accent-pink));
+            padding: 2px 7px;
+            border-radius: 6px;
+            box-shadow: 0 0 10px var(--glow-pink);
+        }
+
+        /* Кнопки действий справа на карточке */
+        .card-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .card-act-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background: var(--surface-1);
+            border: 1px solid var(--btn-glass-border);
+            color: var(--text-secondary);
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--btn-glass-hilite);
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .card-act-btn.edit:hover, .card-act-btn.edit:active {
+            background: rgba(168, 85, 247, 0.28);
+            border-color: rgba(192, 132, 252, 0.5);
+            color: #fff;
+        }
+
+        .card-act-btn.del:hover, .card-act-btn.del:active {
+            background: rgba(236, 72, 153, 0.28);
+            border-color: rgba(236, 72, 153, 0.5);
+            color: #fbcfe8;
+        }
+
+        /* Пустое состояние */
+        .empty-card {
+            background: var(--glass-card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 22px;
+            padding: 38px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            animation: cardSlideIn 0.35s ease;
+        }
+
+        .empty-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: rgba(168, 85, 247, 0.14);
+            border: 1px solid rgba(192, 132, 252, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-bottom: 4px;
+            box-shadow: 0 0 20px var(--glow-purple);
+        }
+
+        .empty-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .empty-desc { font-size: 13px; color: var(--text-tertiary); }
+
+        /* Выходной день основного профиля */
+        .weekend-card {
+            border-color: rgba(192, 132, 252, 0.22);
+            background: linear-gradient(150deg, rgba(168, 85, 247, 0.08), rgba(236, 72, 153, 0.04));
+        }
+        .weekend-card .empty-icon {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.14));
+            box-shadow: 0 0 26px var(--glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        /* Нижняя плавающая панель */
+        .bottom-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 32px);
+            max-width: 408px;
+            display: flex;
+            gap: 10px;
+            z-index: 40;
+        }
+
+        .btn-primary-fab {
+            flex: 1;
+            height: 52px;
+            border-radius: 17px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: linear-gradient(135deg, #a855f7 0%, #7e22ce 50%, #ec4899 100%);
+            background-size: 200% 200%;
+            animation: shimmerGrad 7s ease infinite;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes shimmerGrad {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .btn-primary-fab { animation: none; }
+        }
+
+        .btn-primary-fab:active { transform: scale(0.96); }
+
+        .btn-icon-fab {
+            width: 52px;
+            height: 52px;
+            border-radius: 17px;
+            color: var(--soft-purple-text);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+        }
+
+        /* Выезжающие шторки */
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            background: var(--backdrop-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 90;
+        }
+        .backdrop.open { opacity: 1; pointer-events: auto; }
+
+        .sheet {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translate(-50%, 100%);
+            width: 100%;
+            max-width: 440px;
+            background: var(--sheet-bg);
+            backdrop-filter: blur(36px);
+            -webkit-backdrop-filter: blur(36px);
+            border-top: 1px solid var(--border-glow);
+            border-radius: 28px 28px 0 0;
+            padding: 12px 20px 32px 20px;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 100;
+            box-shadow: 0 -12px 40px var(--glow-purple);
+            max-height: 88vh;
+            overflow-y: auto;
+        }
+        .sheet.open { transform: translate(-50%, 0); }
+
+        .sheet-pill {
+            width: 36px;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--surface-2);
+            margin: 0 auto 16px auto;
+        }
+
+        .sheet-heading {
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 18px;
+            color: var(--text-primary);
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 12px;
+        }
+
+        .input-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-tertiary);
+            padding-left: 4px;
+        }
+
+        input, select {
+            width: 100%;
+            height: 46px;
+            padding: 0 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border-subtle);
+            background: var(--input-bg);
+            color: var(--text-primary);
+            font-size: 15px;
+            outline: none;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-1);
+            background: var(--input-focus-bg);
+        }
+
+        select option { background: var(--select-opt-bg); color: var(--text-primary); }
+
+        .btn-submit {
+            width: 100%;
+            height: 50px;
+            margin-top: 6px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 20px var(--glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+        }
+        .btn-submit:hover {
+            box-shadow: 0 10px 26px var(--glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+        .btn-submit:active { transform: scale(0.97); }
+
+        .sync-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sync-item {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 16px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            text-align: left;
+            cursor: pointer;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .sync-ico {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 11px;
+            background: var(--chip-purple-bg);
+            border: 1px solid var(--chip-purple-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: var(--btn-glass-hilite);
+        }
+
+        .toast {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translate(-50%, -80px);
+            background: var(--toast-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glow);
+            color: var(--text-primary);
+            padding: 10px 18px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 200;
+            box-shadow: 0 8px 24px var(--shadow-deep);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .toast.show { transform: translate(-50%, 0); }
+
+        /* ===== Каникулы и отмена дня ===== */
+        .sheet-section {
+            margin-top: 18px;
+            border-top: 1px solid rgba(192, 132, 252, 0.18);
+            padding-top: 14px;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--pale-purple-text);
+            margin-bottom: 12px;
+            padding-left: 2px;
+        }
+
+        .btn-mini-submit {
+            width: 100%;
+            height: 44px;
+            border-radius: 13px;
+            color: var(--soft-purple-text);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .btn-mini-submit:active { transform: scale(0.97); }
+
+        .vac-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+        .vac-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 13px;
+            border-radius: 14px;
+            background: var(--surface-1);
+            border: 1px solid var(--border-subtle);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            animation: cardSlideIn 0.3s ease backwards;
+        }
+
+        .vac-ico {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 10px;
+            background: rgba(236, 72, 153, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .vac-info { flex: 1; min-width: 0; }
+        .vac-name { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+        .vac-dates { font-size: 12px; color: var(--text-secondary); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+        .vac-del {
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+            border-radius: 10px;
+            color: var(--pink-soft-text);
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .vac-del:active { background: rgba(236, 72, 153, 0.3); }
+
+        .vac-empty { font-size: 12px; color: var(--text-tertiary); text-align: center; padding: 6px 0 2px; }
+
+        /* Кнопка отмены дня — дорогое стекло вместо пунктира */
+        .cancel-day-btn {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 16px;
+            color: var(--pink-soft-text);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .cancel-day-btn:active { transform: scale(0.98); background: rgba(236, 72, 153, 0.14); }
+
+        /* Стеклянные карточки каникул, отмены и выходных */
+        .notice-card {
+            background: var(--glass-card);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(192, 132, 252, 0.35);
+            border-radius: 22px;
+            padding: 30px 22px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            animation: cardSlideIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+
+        .notice-card.cancel-mode {
+            border-color: rgba(236, 72, 153, 0.4);
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(236, 72, 153, 0.06));
+        }
+        .light-theme .notice-card.cancel-mode {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(244, 114, 182, 0.10));
+        }
+
+        .notice-icon {
+            width: 54px;
+            height: 54px;
+            border-radius: 17px;
+            background: rgba(168, 85, 247, 0.18);
+            border: 1px solid rgba(192, 132, 252, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin-bottom: 4px;
+            box-shadow: 0 0 26px var(--glow-purple), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        }
+        .cancel-mode .notice-icon {
+            background: rgba(236, 72, 153, 0.18);
+            border-color: rgba(236, 72, 153, 0.35);
+            box-shadow: 0 0 26px var(--glow-pink), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        }
+
+        .notice-badge {
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            color: #fff;
+            background: linear-gradient(90deg, var(--accent-1), var(--accent-pink));
+            padding: 3px 10px;
+            border-radius: 7px;
+            box-shadow: 0 0 12px rgba(168, 85, 247, 0.4);
+        }
+        .cancel-mode .notice-badge {
+            background: linear-gradient(90deg, #ec4899, #be185d);
+        }
+
+        .notice-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+        .notice-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+        .notice-dates { font-size: 13px; font-weight: 600; color: var(--soft-purple-text); font-variant-numeric: tabular-nums; }
+
+        .undo-btn {
+            margin-top: 8px;
+            padding: 11px 22px;
+            border-radius: 14px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .undo-btn:active { transform: scale(0.96); }
+
+        .day-cell.canceled .day-dot {
+            background: rgba(236, 72, 153, 0.85);
+            box-shadow: 0 0 6px rgba(236, 72, 153, 0.7);
+        }
+        .day-cell.vacation .day-dot {
+            background: rgba(217, 180, 254, 0.8);
+            box-shadow: 0 0 6px rgba(192, 132, 252, 0.6);
+        }
+
+        /* ===== Умная отмена дня: выбор из двух карточек ===== */
+        .choice-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .choice-card {
+            position: relative;
+            padding: 18px 12px 16px;
+            border-radius: 18px;
+            border: 1px solid var(--btn-glass-border);
+            background: var(--btn-glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: var(--text-primary);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: var(--btn-glass-hilite), 0 4px 14px var(--shadow-soft);
+            transition:
+                transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.25s ease,
+                border-color 0.2s ease,
+                background 0.25s ease;
+        }
+
+        .choice-card:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-2px);
+            box-shadow: var(--btn-glass-hilite), 0 10px 24px var(--glow-purple);
+        }
+
+        .choice-card:active { transform: scale(0.97); }
+
+        .choice-card.vac-choice.selected {
+            border-color: rgba(192, 132, 252, 0.7);
+            background: linear-gradient(160deg, rgba(168, 85, 247, 0.26), rgba(126, 34, 206, 0.12));
+            box-shadow: var(--btn-glass-hilite), 0 8px 24px var(--glow-purple);
+        }
+
+        .choice-card.cancel-choice.selected {
+            border-color: rgba(236, 72, 153, 0.7);
+            background: linear-gradient(160deg, rgba(236, 72, 153, 0.24), rgba(190, 24, 93, 0.12));
+            box-shadow: var(--btn-glass-hilite), 0 8px 24px var(--glow-pink);
+        }
+
+        .choice-ico {
+            width: 46px;
+            height: 46px;
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: var(--btn-glass-hilite);
+        }
+
+        .vac-choice.selected .choice-ico {
+            background: rgba(168, 85, 247, 0.24);
+            border-color: rgba(192, 132, 252, 0.45);
+        }
+        .cancel-choice.selected .choice-ico {
+            background: rgba(236, 72, 153, 0.22);
+            border-color: rgba(236, 72, 153, 0.45);
+        }
+
+        .choice-name { font-size: 14px; font-weight: 700; }
+        .choice-desc { font-size: 11px; color: var(--text-tertiary); line-height: 1.35; }
+
+        .choice-check {
+            position: absolute;
+            top: 9px;
+            right: 9px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+            color: #fff;
+            font-size: 10px;
+            line-height: 18px;
+            opacity: 0;
+            transform: scale(0.4);
+            transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .choice-card.selected .choice-check { opacity: 1; transform: scale(1); }
+
+        .cancel-reason-box { margin-top: 12px; }
+            .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-canvas">
+        <div class="nebula nebula-1"></div>
+        <div class="nebula nebula-2"></div>
+        <div class="nebula nebula-3"></div>
+    </div>
+
+    <div class="app">
+        <header class="top-header">
+            <div class="title-group">
+                <h1 class="main-title" id="day-heading">Понедельник</h1>
+                <div class="sub-meta">
+                    <span id="week-label">Числитель</span>
+                    <span class="sub-dot" id="today-dot" style="display: none;"></span>
+                    <span id="today-text" style="display: none; color: var(--pale-purple-text);">Сегодня</span>
+                </div>
+            </div>
+            <div class="quick-actions">
+                <button class="quick-btn" id="q-today" onclick="goToday()">Сегодня</button>
+                <button class="quick-btn" id="q-tom" onclick="goTomorrow()">Завтра</button>
+                <button class="quick-btn theme-toggle" id="theme-btn" onclick="toggleTheme()" title="Сменить тему">🌙</button>
+            </div>
+        </header>
+
+        <div class="live-clock">
+            <div class="clock-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <div class="clock-time"><span id="clock-hm">00:00</span><span class="clock-sec" id="clock-sec">:00</span></div>
+            <div class="clock-sep"></div>
+            <div class="clock-date" id="clock-date">&mdash;</div>
+        </div>
+
+        <section class="control-dock">
+            <div class="profiles-strip" id="profiles-bar"></div>
+
+            <div class="week-row">
+                <div class="week-track">
+                    <div class="week-thumb" id="week-thumb"></div>
+                    <button class="week-btn" id="btn-w0" onclick="setWeek(0)">
+                        <span>Числитель</span>
+                        <span class="real-week-dot" id="dot-w0" style="display:none;" title="Текущая неделя"></span>
+                    </button>
+                    <button class="week-btn" id="btn-w1" onclick="setWeek(1)">
+                        <span>Знаменатель</span>
+                        <span class="real-week-dot" id="dot-w1" style="display:none;" title="Текущая неделя"></span>
+                    </button>
+                </div>
+                <button class="week-pin-btn" onclick="syncCurrentWeek()" title="Запомнить, что сейчас именно эта неделя">Запомнить</button>
+            </div>
+
+            <div class="days-track" id="days-track">
+                <div class="day-thumb" id="day-thumb"></div>
+            </div>
+        </section>
+
+        <main class="lessons-container" id="lessons-list"></main>
+    </div>
+
+    <div class="bottom-bar">
+        <button class="btn-primary-fab" onclick="openAddSheet()">
+            <span style="font-size: 18px; line-height: 1;">+</span> Добавить пару
+        </button>
+        <button class="btn-icon-fab" onclick="openSheet('sync-sheet')" title="Синхронизация и настройки">⇄</button>
+    </div>
+
+    <div class="backdrop" id="backdrop" onclick="closeSheets()"></div>
+
+    <!-- Шторка добавления и редактирования пары -->
+    <div class="sheet" id="add-sheet">
+        <div class="sheet-pill"></div>
+        <h3 class="sheet-heading" id="sheet-day-title">Новая пара</h3>
+        <form onsubmit="saveLessonForm(event)">
+            <input type="hidden" id="edit-id" value="">
+            <div class="field-row">
+                <div class="input-group">
+                    <label class="input-label">Начало</label>
+                    <input type="time" id="t-start" value="09:00" required>
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Конец</label>
+                    <input type="time" id="t-end" value="10:35" required>
+                </div>
+            </div>
+            <div class="input-group">
+                <label class="input-label">Предмет</label>
+                <input type="text" id="subject" placeholder="Например: Базы данных" required>
+            </div>
+            <div class="field-row">
+                <div class="input-group">
+                    <label class="input-label">День недели</label>
+                    <select id="lesson-day">
+                        <option value="0">Понедельник</option>
+                        <option value="1">Вторник</option>
+                        <option value="2">Среда</option>
+                        <option value="3">Четверг</option>
+                        <option value="4">Пятница</option>
+                        <option value="5">Суббота</option>
+                        <option value="6">Воскресенье</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Повтор</label>
+                    <select id="week-type">
+                        <option value="2">Каждую неделю</option>
+                        <option value="0">Только числитель</option>
+                        <option value="1">Только знаменатель</option>
+                    </select>
+                </div>
+            </div>
+            <div class="field-row">
+                <div class="input-group">
+                    <label class="input-label">Аудитория</label>
+                    <input type="text" id="room" placeholder="304-2">
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Заметка</label>
+                    <input type="text" id="note" placeholder="Препод / корпус">
+                </div>
+            </div>
+            <button type="submit" class="btn-submit" id="save-btn-text">Сохранить пару</button>
+        </form>
+    </div>
+
+    <!-- Шторка добавления человека -->
+    <div class="sheet" id="profile-sheet">
+        <div class="sheet-pill"></div>
+        <h3 class="sheet-heading">Новое расписание</h3>
+        <form onsubmit="addProfile(event)">
+            <div class="input-group">
+                <label class="input-label">Имя человека</label>
+                <input type="text" id="profile-name" placeholder="Например: Алина, Макс, Группа 2" maxlength="16" required>
+            </div>
+            <button type="submit" class="btn-submit">Создать вкладку</button>
+        </form>
+    </div>
+
+    <!-- Шторка переноса базы и каникул -->
+    <div class="sheet" id="sync-sheet">
+        <div class="sheet-pill"></div>
+        <h3 class="sheet-heading">Перенос расписания</h3>
+        <div class="sync-list">
+            <button class="sync-item" onclick="exportData()">
+                <div class="sync-ico">📤</div>
+                <div>
+                    <div style="font-weight: 600; font-size: 14px;">Скопировать код базы</div>
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Отправить себе на телефон или другу</div>
+                </div>
+            </button>
+            <button class="sync-item" onclick="importData()">
+                <div class="sync-ico">📥</div>
+                <div>
+                    <div style="font-weight: 600; font-size: 14px;">Вставить код базы</div>
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Загрузить пары и настройки недель</div>
+                </div>
+            </button>
+        </div>
+
+        <div class="sheet-section">
+            <div class="section-label">Каникулы и выходные</div>
+            <form onsubmit="addVacation(event)">
+                <div class="field-row">
+                    <div class="input-group">
+                        <label class="input-label">Начало</label>
+                        <input type="date" id="vac-start" required>
+                    </div>
+                    <div class="input-group">
+                        <label class="input-label">Конец</label>
+                        <input type="date" id="vac-end" required>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label class="input-label">Название (необязательно)</label>
+                    <input type="text" id="vac-name" placeholder="Например: Зимние каникулы" maxlength="40">
+                </div>
+                <button type="submit" class="btn-mini-submit">🏖 Добавить каникулы</button>
+            </form>
+            <div class="vac-list" id="vac-list"></div>
+        </div>
+
+        
+    </div>
+
+    <!-- Шторка умной отмены дня: выбор из двух вариантов -->
+    <div class="sheet" id="cancel-sheet">
+        <div class="sheet-pill"></div>
+        <h3 class="sheet-heading" id="cancel-sheet-title">Что с этим днём?</h3>
+        <div class="choice-cards">
+            <button type="button" class="choice-card vac-choice" id="choice-vac" onclick="pickCancelMode('vacation')">
+                <span class="choice-check">✓</span>
+                <div class="choice-ico">🏖️</div>
+                <div class="choice-name">Каникулы</div>
+                <div class="choice-desc">Пометить день каникулярным</div>
+            </button>
+            <button type="button" class="choice-card cancel-choice" id="choice-cancel" onclick="pickCancelMode('canceled')">
+                <span class="choice-check">✓</span>
+                <div class="choice-ico">🚫</div>
+                <div class="choice-name">Отменили пары</div>
+                <div class="choice-desc">Форс-мажор, праздник, дистант</div>
+            </button>
+        </div>
+        <div class="cancel-reason-box hidden" id="cancel-reason-box">
+            <div class="input-group">
+                <label class="input-label">Причина (необязательно)</label>
+                <input type="text" id="cancel-reason" maxlength="60" placeholder="Например: Карантин, Праздник">
+            </div>
+        </div>
+        <button type="button" class="btn-submit hidden" id="cancel-apply" onclick="applyCancelMode()">Применить</button>
+        <div class="sheet-subnote" id="cancel-scope-note"></div>
+    </div>
+
+    <div class="toast" id="toast">Готово</div>
+
+    <script>
+        const DAYS_FULL = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
+        const DAYS_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+        const STORAGE_KEY = "offline_pairs_schedule_v1";
+        const PROFILES_KEY = "offline_pairs_profiles_v1";
+        const WEEK_OFFSET_KEY = "offline_pairs_week_offset_v1";
+        const VACATIONS_KEY = "offline_pairs_vacations_v1";
+        const CANCELED_KEY = "offline_pairs_canceled_days_v1";
+        const THEME_KEY = "offline_pairs_theme_v1";
+
+        // Получаем номер календарной недели (понедельник — начало недели)
+        function getAbsoluteWeekIndex(d) {
+            const temp = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            const dayNum = (temp.getDay() + 6) % 7; // 0 = Пн, 6 = Вс
+            temp.setDate(temp.getDate() - dayNum); // Понедельник этой недели
+            return Math.floor(temp.getTime() / (7 * 24 * 60 * 60 * 1000));
+        }
+
+        // Вычисляем текущую реальную неделю с учетом запомненного сдвига
+        function getRealWeekType(d = new Date()) {
+            const savedOffset = parseInt(localStorage.getItem(WEEK_OFFSET_KEY) || "0", 10);
+            const absWeek = getAbsoluteWeekIndex(d);
+            return Math.abs(absWeek + savedOffset) % 2;
+        }
+
+        // Запоминаем, что на текущей календарной неделе сейчас активна выбранная
+        // пользователем неделя, и сразу пересчитываем дату выбранного дня
+        function syncCurrentWeek() {
+            const now = new Date();
+            const absWeek = getAbsoluteWeekIndex(now);
+            // Нужно, чтобы (absWeek + offset) % 2 === state.week
+            const newOffset = (state.week - (absWeek % 2) + 2) % 2;
+            localStorage.setItem(WEEK_OFFSET_KEY, String(newOffset));
+            // После смены сдвига пересчитываем неделю: getDateForSelectedDay()
+            // считает от понедельника недели, чей тип совпал с реальным, — кнопка
+            // «Отменить день», каникулы и отмены видят правильную календарную дату.
+            state.week = getRealWeekType(new Date());
+            render();
+            const label = state.week === 0 ? "Числитель" : "Знаменатель";
+            showToast(`Запомнил: сейчас ${label} (будет меняться сам)`);
+        }
+
+        /* ===== Тема ===== */
+
+        function loadTheme() {
+            return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+        }
+
+        function applyTheme(theme) {
+            state.theme = theme;
+            document.documentElement.classList.toggle("light-theme", theme === "light");
+            const btn = document.getElementById("theme-btn");
+            if (btn) btn.textContent = theme === "light" ? "☀️" : "🌙";
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", theme === "light" ? "#f4f0ff" : "#05030a");
+        }
+
+        function toggleTheme() {
+            const next = state.theme === "light" ? "dark" : "light";
+            localStorage.setItem(THEME_KEY, next);
+            applyTheme(next);
+            showToast(next === "light" ? "Светлая тема" : "Тёмная тема");
+        }
+
+        function getTodayIndex(d) {
+            const day = d.getDay();
+            return day === 0 ? 6 : day - 1;
+        }
+
+        function loadProfiles() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(PROFILES_KEY));
+                if (Array.isArray(saved) && saved.length > 0) return saved;
+            } catch (e) {}
+            return [{ id: "me", name: "Мои пары" }];
+        }
+
+        function saveProfiles(list) {
+            localStorage.setItem(PROFILES_KEY, JSON.stringify(list));
+        }
+
+        let state = {
+            owner: localStorage.getItem("last_owner") || "me",
+            day: getTodayIndex(new Date()),
+            week: getRealWeekType(new Date()), // Автоматически открывает актуальную неделю
+            theme: loadTheme(),
+            pendingCancelMode: null
+        };
+
+        if (!loadProfiles().some(p => p.id === state.owner)) {
+            state.owner = "me";
+        }
+
+        function loadLessons() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLessons(list) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        }
+
+        function showToast(text) {
+            const el = document.getElementById("toast");
+            el.textContent = text;
+            el.classList.add("show");
+            setTimeout(() => el.classList.remove("show"), 2600);
+        }
+
+        function openSheet(id) {
+            document.getElementById("backdrop").classList.add("open");
+            document.getElementById(id).classList.add("open");
+            if (id === "profile-sheet") {
+                setTimeout(() => document.getElementById("profile-name").focus(), 160);
+            }
+            if (id === "sync-sheet") {
+                renderVacList();
+                }
+            if (id === "cancel-sheet") {
+                resetCancelSheet();
+            }
+        }
+
+        function openAddSheet(lessonId = null) {
+            const prof = loadProfiles().find(p => p.id === state.owner);
+            const profLabel = prof && prof.id !== "me" ? ` • ${prof.name}` : "";
+
+            if (lessonId !== null) {
+                const lessonToEdit = loadLessons().find(l => l.id === lessonId);
+                if (!lessonToEdit) return;
+
+                document.getElementById("edit-id").value = lessonToEdit.id;
+                document.getElementById("sheet-day-title").textContent = `Редактировать пару`;
+                document.getElementById("t-start").value = lessonToEdit.tStart;
+                document.getElementById("t-end").value = lessonToEdit.tEnd;
+                document.getElementById("subject").value = lessonToEdit.subject;
+                document.getElementById("lesson-day").value = String(lessonToEdit.day);
+                document.getElementById("room").value = lessonToEdit.room || "";
+                document.getElementById("note").value = lessonToEdit.note || "";
+                document.getElementById("week-type").value = String(lessonToEdit.weekType);
+                document.getElementById("save-btn-text").textContent = "Сохранить изменения";
+            } else {
+                document.getElementById("edit-id").value = "";
+                document.getElementById("sheet-day-title").textContent = `Новая пара${profLabel}`;
+                document.getElementById("subject").value = "";
+                document.getElementById("lesson-day").value = String(state.day);
+                document.getElementById("room").value = "";
+                document.getElementById("note").value = "";
+                document.getElementById("week-type").value = "2";
+                document.getElementById("save-btn-text").textContent = "Добавить пару";
+            }
+            openSheet("add-sheet");
+        }
+
+        function closeSheets() {
+            document.getElementById("backdrop").classList.remove("open");
+            document.querySelectorAll(".sheet").forEach(s => s.classList.remove("open"));
+        }
+
+        function smoothSwitch(callback) {
+            const listEl = document.getElementById("lessons-list");
+            listEl.classList.add("fade-out");
+            setTimeout(() => {
+                callback();
+                render();
+                listEl.classList.remove("fade-out");
+            }, 130);
+        }
+
+        function setOwner(o) {
+            if (state.owner === o) return;
+            smoothSwitch(() => {
+                state.owner = o;
+                localStorage.setItem("last_owner", o);
+            });
+        }
+
+        function setWeek(w) {
+            if (state.week === w) return;
+            smoothSwitch(() => { state.week = w; });
+        }
+
+        function setDay(d) {
+            if (state.day === d) return;
+            smoothSwitch(() => { state.day = d; });
+        }
+
+        function goToday() {
+            const now = new Date();
+            smoothSwitch(() => {
+                state.day = getTodayIndex(now);
+                state.week = getRealWeekType(now);
+            });
+        }
+
+        function goTomorrow() {
+            const tom = new Date();
+            tom.setDate(tom.getDate() + 1);
+            smoothSwitch(() => {
+                state.day = getTodayIndex(tom);
+                state.week = getRealWeekType(tom);
+            });
+        }
+
+        function addProfile(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById("profile-name");
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const profiles = loadProfiles();
+            const newId = "p_" + Date.now();
+            profiles.push({ id: newId, name: name });
+            saveProfiles(profiles);
+
+            nameInput.value = "";
+            closeSheets();
+            smoothSwitch(() => {
+                state.owner = newId;
+                localStorage.setItem("last_owner", newId);
+            });
+            showToast(`Вкладка «${name}» создана`);
+        }
+
+        function deleteProfile(e, id, name) {
+            e.stopPropagation();
+            if (!confirm(`Удалить вкладку «${name}» и все её пары?`)) return;
+
+            saveProfiles(loadProfiles().filter(p => p.id !== id));
+            saveLessons(loadLessons().filter(l => l.owner !== id));
+
+            if (state.owner === id) {
+                state.owner = "me";
+                localStorage.setItem("last_owner", "me");
+            }
+            render();
+            showToast("Вкладка удалена");
+        }
+
+        function isLessonNow(tStart, tEnd, isToday) {
+            if (!isToday) return false;
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const cur = `${hh}:${mm}`;
+            return tStart <= cur && cur <= tEnd;
+        }
+
+        function saveLessonForm(e) {
+            e.preventDefault();
+            const editId = document.getElementById("edit-id").value;
+            let list = loadLessons();
+
+            const chosenDay = parseInt(document.getElementById("lesson-day").value, 10);
+            const chosenWeekType = parseInt(document.getElementById("week-type").value, 10);
+
+            const lessonData = {
+                id: editId ? Number(editId) : Date.now(),
+                owner: state.owner,
+                day: chosenDay,
+                weekType: chosenWeekType,
+                tStart: document.getElementById("t-start").value,
+                tEnd: document.getElementById("t-end").value,
+                subject: document.getElementById("subject").value.trim(),
+                room: document.getElementById("room").value.trim(),
+                note: document.getElementById("note").value.trim()
+            };
+
+            if (editId) {
+                list = list.map(item => item.id === Number(editId) ? lessonData : item);
+                showToast("Изменения сохранены");
+            } else {
+                list.push(lessonData);
+                showToast("Пара добавлена");
+            }
+
+            saveLessons(list);
+            state.day = chosenDay;
+            if (chosenWeekType !== 2) {
+                state.week = chosenWeekType;
+            }
+            closeSheets();
+            render();
+        }
+
+        function deleteLesson(e, id) {
+            e.stopPropagation();
+            if (!confirm("Удалить эту пару?")) return;
+            saveLessons(loadLessons().filter(item => item.id !== id));
+            render();
+            showToast("Удалено");
+        }
+
+        function exportData() {
+            const payload = {
+                profiles: loadProfiles(),
+                lessons: loadLessons(),
+                weekOffset: localStorage.getItem(WEEK_OFFSET_KEY) || "0",
+                vacations: loadVacations(),
+                canceledDays: loadCanceled(),
+                theme: state.theme
+            };
+            if (payload.lessons.length === 0 && payload.profiles.length <= 1
+                && payload.vacations.length === 0 && Object.keys(payload.canceledDays).length === 0) {
+                showToast("База пока пуста");
+                return;
+            }
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+            navigator.clipboard.writeText(encoded).then(() => {
+                closeSheets();
+                showToast("Код базы скопирован");
+            }).catch(() => {
+                prompt("Скопируй этот код:", encoded);
+            });
+        }
+
+        function importData() {
+            const code = prompt("Вставь код базы расписания:");
+            if (!code) return;
+            try {
+                const decoded = decodeURIComponent(escape(atob(code.trim())));
+                const parsed = JSON.parse(decoded);
+                if (Array.isArray(parsed)) {
+                    saveLessons(parsed);
+                } else if (parsed && Array.isArray(parsed.lessons)) {
+                    saveLessons(parsed.lessons);
+                    if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+                        saveProfiles(parsed.profiles);
+                    }
+                    if (parsed.weekOffset !== undefined) {
+                        localStorage.setItem(WEEK_OFFSET_KEY, String(parsed.weekOffset));
+                    }
+                    if (Array.isArray(parsed.vacations)) {
+                        saveVacations(parsed.vacations);
+                    }
+                    if (parsed.canceledDays && typeof parsed.canceledDays === "object" && !Array.isArray(parsed.canceledDays)) {
+                        saveCanceled(parsed.canceledDays);
+                    }
+                    if (parsed.theme === "light" || parsed.theme === "dark") {
+                        localStorage.setItem(THEME_KEY, parsed.theme);
+                        applyTheme(parsed.theme);
+                    }
+                } else {
+                    throw new Error();
+                }
+                state.week = getRealWeekType(new Date());
+                closeSheets();
+                render();
+                showToast("Расписание загружено!");
+            } catch (e) {
+                alert("Неверный код базы!");
+            }
+        }
+
+        /* ===== Каникулы и отмененные дни ===== */
+
+        function loadVacations() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(VACATIONS_KEY));
+                if (Array.isArray(saved)) return saved;
+            } catch (e) {}
+            return [];
+        }
+
+        function saveVacations(list) {
+            localStorage.setItem(VACATIONS_KEY, JSON.stringify(list));
+        }
+
+        // Формат отмененных дней (обратная совместимость):
+        //   { "YYYY-MM-DD": "Причина" }                             — отмена для всех;
+        //   { "YYYY-MM-DD": { reason, owner, kind } }               — для одного профиля;
+        // kind: "canceled" (форс-мажор) или "vacation" (каникулярный день).
+        // Записи без kind считаются отменой по форс-мажору.
+        function loadCanceled() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(CANCELED_KEY));
+                if (saved && typeof saved === "object" && !Array.isArray(saved)) return saved;
+            } catch (e) {}
+            return {};
+        }
+
+        function saveCanceled(map) {
+            localStorage.setItem(CANCELED_KEY, JSON.stringify(map));
+        }
+
+        function escHtml(text) {
+            return String(text || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function toISODate(d) {
+            const p = (n) => String(n).padStart(2, "0");
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+
+        function fromISODate(iso) {
+            const parts = iso.split("-").map(Number);
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        // Понедельник текущей реальной календарной недели
+        function getCurrentMonday() {
+            const now = new Date();
+            const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            mon.setDate(mon.getDate() - getTodayIndex(now));
+            return mon;
+        }
+
+        // Реальная календарная дата выбранного дня: если смотрим текущую неделю —
+        // считаем от понедельника этой недели, если соседнюю — от следующего понедельника
+        // Понедельник выбранной недели: текущей или соседней (+7 дней).
+        // Работает одинаково для вкладок «Числитель» и «Знаменатель»,
+        // поэтому любая дата внутри каникул попадает в карточку на ОБЕИХ неделях.
+        function getSelectedWeekMonday() {
+            const mon = getCurrentMonday();
+            if (state.week !== getRealWeekType(new Date())) {
+                mon.setDate(mon.getDate() + 7);
+            }
+            return mon;
+        }
+
+        // Календарная дата любого дня выбранной недели
+        function getISOForDay(dayIndex) {
+            const mon = getSelectedWeekMonday();
+            mon.setDate(mon.getDate() + dayIndex);
+            return toISODate(mon);
+        }
+
+        function getDateForSelectedDay() {
+            return getISOForDay(state.day);
+        }
+
+        function isDateInVacation(iso) {
+            return loadVacations().find(v => v.start <= iso && iso <= v.end) || null;
+        }
+
+        function getCanceledInfo(iso, owner) {
+            const raw = loadCanceled()[iso];
+            if (!raw) return null;
+            const info = typeof raw === "string"
+                ? { reason: raw, owner: "all", kind: "canceled" }
+                : raw;
+            if (info.owner !== "all" && info.owner !== owner) return null;
+            if (info.kind !== "vacation") info.kind = "canceled";
+            return info;
+        }
+
+        /* ===== Утилиты дат и статусы дня ===== */
+
+        function shiftISO(iso, days) {
+            const d = fromISODate(iso);
+            d.setDate(d.getDate() + days);
+            return toISODate(d);
+        }
+
+        const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+        function fmtDate(iso) {
+            const d = fromISODate(iso);
+            return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+        }
+
+        // Приоритет статусов дня: разовая отметка (отмена/каникулярный день)
+        // из CANCELED_KEY -> период каникул из VACATIONS_KEY -> обычные пары
+        function getDayStatus(iso) {
+            const c = getCanceledInfo(iso, state.owner);
+            if (c) return { type: c.kind, reason: c.reason || (c.kind === "vacation" ? "Каникулы" : "Отменили пары"), fromPeriod: false };
+            const vac = isDateInVacation(iso);
+            if (vac) return { type: "vacation", reason: vac.name || "Каникулы", fromPeriod: true, vac: vac };
+            return null;
+        }
+
+        /* ===== Каникулы: форма и список ===== */
+
+        function vacKey(v) {
+            return v.id || `${v.start}|${v.end}|${v.name || ""}`;
+        }
+
+        function addVacation(e) {
+            e.preventDefault();
+            let start = document.getElementById("vac-start").value;
+            let end = document.getElementById("vac-end").value;
+            if (!start || !end) return;
+            if (start > end) { const tmp = start; start = end; end = tmp; }
+            const name = document.getElementById("vac-name").value.trim();
+
+            const vacs = loadVacations();
+            vacs.push({ id: "v_" + Date.now(), start, end, name });
+            saveVacations(vacs);
+
+            document.getElementById("vac-name").value = "";
+            renderVacList();
+            render();
+            showToast("Каникулы добавлены 🏖");
+        }
+
+        function deleteVacation(key) {
+            saveVacations(loadVacations().filter(v => vacKey(v) !== key));
+            renderVacList();
+            render();
+            showToast("Период удален");
+        }
+
+        function renderVacList() {
+            const box = document.getElementById("vac-list");
+            const vacs = loadVacations().slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+            if (!vacs.length) {
+                box.innerHTML = '<div class="vac-empty">Пока нет каникул — все дни по расписанию</div>';
+                return;
+            }
+            box.innerHTML = vacs.map(v => `
+                <div class="vac-item">
+                    <div class="vac-ico">🏖️</div>
+                    <div class="vac-info">
+                        <div class="vac-name">${escHtml(v.name || "Каникулы")}</div>
+                        <div class="vac-dates">${fmtDate(v.start)} — ${fmtDate(v.end)}</div>
+                    </div>
+                    <button type="button" class="vac-del" title="Удалить период" onclick="deleteVacation('${vacKey(v)}')">✕</button>
+                </div>`).join("");
+        }
+
+        /* ===== Умная отмена дня: стеклянная шторка вместо системных диалогов ===== */
+
+        function openCancelSheet() {
+            openSheet("cancel-sheet");
+        }
+
+        function resetCancelSheet() {
+            state.pendingCancelMode = null;
+            const iso = getDateForSelectedDay();
+            document.getElementById("choice-vac").classList.remove("selected");
+            document.getElementById("choice-cancel").classList.remove("selected");
+            document.getElementById("cancel-reason-box").classList.add("hidden");
+            document.getElementById("cancel-apply").classList.add("hidden");
+            document.getElementById("cancel-reason").value = "";
+            const prof = loadProfiles().find(p => p.id === state.owner);
+            document.getElementById("cancel-scope-note").textContent =
+                `Применится к «${prof ? prof.name : state.owner}» • ${DAYS_SHORT[state.day]}, ${fmtDate(iso)}`;
+        }
+
+        function pickCancelMode(mode) {
+            state.pendingCancelMode = mode;
+            document.getElementById("choice-vac").classList.toggle("selected", mode === "vacation");
+            document.getElementById("choice-cancel").classList.toggle("selected", mode === "canceled");
+            document.getElementById("cancel-reason-box").classList.remove("hidden");
+            const applyBtn = document.getElementById("cancel-apply");
+            applyBtn.classList.remove("hidden");
+            applyBtn.textContent = mode === "vacation" ? "Отметить каникулами 🏖️" : "Отменить день 🚫";
+        }
+
+        function applyCancelMode() {
+            const mode = state.pendingCancelMode;
+            if (!mode) return;
+            const iso = getDateForSelectedDay();
+            const reason = document.getElementById("cancel-reason").value.trim()
+                || (mode === "vacation" ? "Каникулы" : "Отменили пары");
+
+            const canceled = loadCanceled();
+            canceled[iso] = { reason: reason, owner: state.owner, kind: mode };
+            saveCanceled(canceled);
+
+            state.pendingCancelMode = null;
+            closeSheets();
+            render();
+            showToast(mode === "vacation" ? "День отмечен каникулами 🏖" : "День отменен 🚫");
+        }
+
+        // «Вернуть пары»: снимает разовую отметку ИЛИ вырезает день из периода
+        // каникул, если карточка была от периода в VACATIONS_KEY
+        function restoreDay() {
+            const iso = getDateForSelectedDay();
+            let changed = false;
+
+            const canceled = loadCanceled();
+            if (canceled[iso]) {
+                delete canceled[iso];
+                saveCanceled(canceled);
+                changed = true;
+            }
+
+            let vacs = loadVacations();
+            const idx = vacs.findIndex(v => v.start <= iso && iso <= v.end);
+            if (idx !== -1) {
+                const v = vacs[idx];
+                if (v.start === v.end) {
+                    vacs.splice(idx, 1);
+                } else if (iso === v.start) {
+                    vacs[idx] = Object.assign({}, v, { start: shiftISO(v.start, 1) });
+                } else if (iso === v.end) {
+                    vacs[idx] = Object.assign({}, v, { end: shiftISO(v.end, -1) });
+                } else {
+                    vacs.splice(idx, 1,
+                        { id: v.id || ("v_" + Date.now()), start: v.start, end: shiftISO(iso, -1), name: v.name },
+                        { id: "v_" + (Date.now() + 1), start: shiftISO(iso, 1), end: v.end, name: v.name });
+                }
+                vacs = vacs.filter(x => x.start <= x.end);
+                saveVacations(vacs);
+                changed = true;
+            }
+
+            if (changed) {
+                render();
+                renderVacList();
+                showToast("Пары вернулись ✨");
+            }
+        }
+
+        /* ===== Рендер ===== */
+
+        function renderProfiles() {
+            const bar = document.getElementById("profiles-bar");
+            const profiles = loadProfiles();
+            bar.innerHTML = profiles.map(p => {
+                const nameJs = escHtml(p.name).replace(/&#39;/g, "\\'");
+                return `
+                <button class="prof-pill ${state.owner === p.id ? "active" : ""}" onclick="setOwner('${p.id}')">
+                    <span>${escHtml(p.name)}</span>
+                    ${p.id !== "me" ? `<span class="prof-x" title="Удалить вкладку" onclick="deleteProfile(event, '${p.id}', '${nameJs}')">✕</span>` : ""}
+                </button>
+                ${p.id === "me" ? `<button class="prof-add" title="Добавить человека" onclick="openSheet('profile-sheet')">+</button>` : ""}`;
+            }).join("");
+        }
+
+        function renderDays() {
+            const track = document.getElementById("days-track");
+            const lessons = loadLessons().filter(l => l.owner === state.owner);
+            let html = '<div class="day-thumb" id="day-thumb"></div>';
+            for (let d = 0; d < 7; d++) {
+                const iso = getISOForDay(d);
+                const count = lessons.filter(l => l.day === d && (l.weekType === 2 || l.weekType === state.week)).length;
+                const c = getCanceledInfo(iso, state.owner);
+                const cls = ["day-cell"];
+                if (state.day === d) cls.push("active");
+                if (d >= 5) cls.push("weekend");
+                if (c) cls.push(c.kind);
+                else if (isDateInVacation(iso)) cls.push("vacation");
+                else if (count > 0) cls.push("has-lessons");
+                html += `<button class="${cls.join(" ")}" onclick="setDay(${d})">
+                    <span>${DAYS_SHORT[d]}</span>
+                    <span class="day-dot"></span>
+                </button>`;
+            }
+            track.innerHTML = html;
+
+            // Позиционируем бегунок точно по активному дню (устойчиво к вёрстке)
+            const thumb = document.getElementById("day-thumb");
+            const active = track.querySelector(".day-cell.active");
+            if (thumb && active) {
+                thumb.style.width = active.offsetWidth + "px";
+                thumb.style.left = active.offsetLeft + "px";
+            }
+        }
+
+        function positionThumb(thumbId, refBtn) {
+            const thumb = document.getElementById(thumbId);
+            if (!thumb || !refBtn) return;
+            thumb.style.width = refBtn.offsetWidth + "px";
+            thumb.style.left = refBtn.offsetLeft + "px";
+        }
+
+        function render() {
+            const profiles = loadProfiles();
+            const lessons = loadLessons().filter(l => l.owner === state.owner);
+
+            // Шапка
+            const now = new Date();
+            const real = getRealWeekType(now);
+            const iso = getDateForSelectedDay();
+            document.getElementById("day-heading").textContent = DAYS_FULL[state.day];
+            document.getElementById("week-label").textContent = state.week === 0 ? "Числитель" : "Знаменатель";
+            const isToday = state.day === getTodayIndex(now) && state.week === real;
+            document.getElementById("today-dot").style.display = isToday ? "inline-block" : "none";
+            document.getElementById("today-text").style.display = isToday ? "inline" : "none";
+
+            const tom = new Date();
+            tom.setDate(tom.getDate() + 1);
+            const isTomorrow = state.day === getTodayIndex(tom) && state.week === getRealWeekType(tom);
+            document.getElementById("q-today").classList.toggle("is-current", isToday);
+            document.getElementById("q-tom").classList.toggle("is-current", isTomorrow);
+
+            // Недели
+            document.getElementById("btn-w0").classList.toggle("active", state.week === 0);
+            document.getElementById("btn-w1").classList.toggle("active", state.week === 1);
+            document.getElementById("dot-w0").style.display = real === 0 ? "inline-block" : "none";
+            document.getElementById("dot-w1").style.display = real === 1 ? "inline-block" : "none";
+            positionThumb("week-thumb", state.week === 0 ? document.getElementById("btn-w0") : document.getElementById("btn-w1"));
+
+            renderProfiles();
+            renderDays();
+
+            // Список пар
+            const listEl = document.getElementById("lessons-list");
+            const status = getDayStatus(iso);
+            let html = `<button class="cancel-day-btn" onclick="openCancelSheet()">
+                🚫 Отменить день · ${fmtDate(iso)}
+            </button>`;
+
+            if (status && status.type === "canceled") {
+                html += `
+                <div class="notice-card cancel-mode">
+                    <div class="notice-icon">🚫</div>
+                    <div class="notice-title">День отменен</div>
+                    <div class="notice-desc">${escHtml(status.reason)}</div>
+                    <div class="notice-dates">${DAYS_FULL[state.day]}, ${fmtDate(iso)}</div>
+                    <button type="button" class="undo-btn" onclick="restoreDay()">↩ Вернуть пары</button>
+                </div>`;
+            } else if (status && status.type === "vacation") {
+                const dates = status.fromPeriod
+                    ? `${fmtDate(status.vac.start)} — ${fmtDate(status.vac.end)}`
+                    : `${DAYS_FULL[state.day]}, ${fmtDate(iso)}`;
+                html += `
+                <div class="notice-card">
+                    <div class="notice-icon">🏖️</div>
+                    <div class="notice-title">${escHtml(status.reason)}</div>
+                    <div class="notice-dates">${dates}</div>
+                    <div class="notice-desc">Учебных пар нет — отдыхай спокойно</div>
+                    <button type="button" class="undo-btn" onclick="restoreDay()">↩ Вернуть пары</button>
+                </div>`;
+            } else {
+                const dayLessons = lessons
+                    .filter(l => l.day === state.day && (l.weekType === 2 || l.weekType === state.week))
+                    .sort((a, b) => (a.tStart < b.tStart ? -1 : 1));
+
+                if (dayLessons.length) {
+                    html += dayLessons.map(l => {
+                        const live = isLessonNow(l.tStart, l.tEnd, iso === toISODate(now));
+                        return `
+                        <div class="lesson-card ${live ? "is-live" : ""}" onclick="openAddSheet(${l.id})">
+                            <div class="time-col">
+                                <div class="t-start">${escHtml(l.tStart)}</div>
+                                <div class="t-end">${escHtml(l.tEnd)}</div>
+                            </div>
+                            <div class="info-col">
+                                <div class="subj-name">${escHtml(l.subject)}</div>
+                                <div class="tags-row">
+                                    ${l.room ? `<span class="tag-room">📍 ${escHtml(l.room)}</span>` : ""}
+                                    ${l.weekType !== 2 ? `<span class="tag-week">${l.weekType === 0 ? "Числитель" : "Знаменатель"}</span>` : ""}
+                                    ${l.note ? `<span class="tag-note">${escHtml(l.note)}</span>` : ""}
+                                    ${live ? `<span class="tag-live">ИДЁТ СЕЙЧАС</span>` : ""}
+                                </div>
+                            </div>
+                            <div class="card-actions">
+                                <button class="card-act-btn edit" title="Редактировать" onclick="event.stopPropagation(); openAddSheet(${l.id})">✏️</button>
+                                <button class="card-act-btn del" title="Удалить" onclick="deleteLesson(event, ${l.id})">✕</button>
+                            </div>
+                        </div>`;
+                    }).join("");
+                } else if (state.owner === "me" && state.day >= 5) {
+                    html += `
+                    <div class="empty-card weekend-card">
+                        <div class="empty-icon">✨</div>
+                        <div class="empty-title">Выходной день</div>
+                        <div class="empty-desc">100% без пар — можно отдыхать</div>
+                    </div>`;
+                } else {
+                    html += `
+                    <div class="empty-card">
+                        <div class="empty-icon">📚</div>
+                        <div class="empty-title">Пар нет</div>
+                        <div class="empty-desc">День свободен — можно отдохнуть или добавить пару</div>
+                    </div>`;
+                }
+            }
+
+            listEl.innerHTML = html;
+        }
+
+        /* ===== Инициализация ===== */
+
+        /* ===== Живые часы ===== */
+
+        const MONTHS_RU = ["января", "февраля", "марта", "апреля", "мая", "июня",
+            "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+
+        function tickClock() {
+            const now = new Date();
+            const p = (n) => String(n).padStart(2, "0");
+            const hm = document.getElementById("clock-hm");
+            const sec = document.getElementById("clock-sec");
+            const dateEl = document.getElementById("clock-date");
+            if (hm) hm.textContent = `${p(now.getHours())}:${p(now.getMinutes())}`;
+            if (sec) sec.textContent = `:${p(now.getSeconds())}`;
+            if (dateEl) dateEl.textContent = `${now.getDate()} ${MONTHS_RU[now.getMonth()]} ${now.getFullYear()}`;
+        }
+
+        applyTheme(loadTheme());
+        render();
+        tickClock();
+        setInterval(tickClock, 1000);
+
+    </script>
+</body>
+</html>
