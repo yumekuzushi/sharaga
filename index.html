@@ -1367,6 +1367,89 @@
 
         .cancel-reason-box { margin-top: 12px; }
             .hidden { display: none !important; }
+
+        /* ============================================================
+           РЕЖИМ ВИДЖЕТА (?widget=1) — компактный экран рабочего стола
+           ============================================================ */
+        .widget-sync-btn {
+            display: none;
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+            border-radius: 12px;
+            border: 1px solid var(--btn-glass-border);
+            background: var(--btn-glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: var(--pale-purple-text);
+            font-size: 16px;
+            line-height: 1;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--btn-glass-hilite), 0 4px 14px var(--shadow-soft);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.2s ease;
+        }
+
+        .widget-sync-btn:hover {
+            border-color: var(--border-glow);
+            transform: translateY(-1px);
+            box-shadow: var(--btn-glass-hilite), 0 8px 20px var(--glow-purple);
+        }
+
+        .widget-sync-btn:active { transform: scale(0.92); }
+
+        body.widget-mode .app {
+            padding: 12px 12px 16px 12px;
+            gap: 10px;
+        }
+
+        body.widget-mode .main-title {
+            font-size: 24px;
+            letter-spacing: -0.6px;
+        }
+
+        body.widget-mode .quick-actions,
+        body.widget-mode .live-clock,
+        body.widget-mode .control-dock,
+        body.widget-mode .cancel-day-btn,
+        body.widget-mode .bottom-bar,
+        body.widget-mode .card-actions {
+            display: none !important;
+        }
+
+        body.widget-mode .widget-sync-btn { display: flex; }
+
+        body.widget-mode .lesson-card {
+            grid-template-columns: 54px 1fr;
+            gap: 12px;
+            padding: 11px 13px;
+            border-radius: 16px;
+            cursor: default;
+            pointer-events: none;
+        }
+
+        body.widget-mode .time-col { padding-right: 8px; }
+        body.widget-mode .t-start { font-size: 14px; }
+        body.widget-mode .t-end { font-size: 11px; }
+        body.widget-mode .subj-name { font-size: 14.5px; }
+
+        body.widget-mode .empty-card,
+        body.widget-mode .notice-card {
+            padding: 24px 16px;
+            border-radius: 18px;
+        }
+
+        body.widget-mode .empty-icon,
+        body.widget-mode .notice-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 13px;
+            font-size: 19px;
+        }
+
+        body.widget-mode .notice-title { font-size: 16px; }
+        body.widget-mode .undo-btn { padding: 10px 20px; font-size: 13px; }
     </style>
 </head>
 <body>
@@ -1392,6 +1475,7 @@
                 <button class="quick-btn" id="q-tom" onclick="goTomorrow()">Завтра</button>
                 <button class="quick-btn theme-toggle" id="theme-btn" onclick="toggleTheme()" title="Сменить тему">🌙</button>
             </div>
+            <button class="widget-sync-btn" onclick="openSheet('sync-sheet')" title="Синхронизация и настройки">&#8644;</button>
         </header>
 
         <div class="live-clock">
@@ -1592,6 +1676,10 @@
         const VACATIONS_KEY = "offline_pairs_vacations_v1";
         const CANCELED_KEY = "offline_pairs_canceled_days_v1";
         const THEME_KEY = "offline_pairs_theme_v1";
+
+        // Режим виджета на рабочий стол: активируется параметром ?widget=1
+        // (например: index.html?widget=1 или https://сайт/?widget=1)
+        const IS_WIDGET = new URLSearchParams(window.location.search).get("widget") === "1";
 
         // Получаем номер календарной недели (понедельник — начало недели)
         function getAbsoluteWeekIndex(d) {
@@ -2375,10 +2463,37 @@
             if (dateEl) dateEl.textContent = `${now.getDate()} ${MONTHS_RU[now.getMonth()]} ${now.getFullYear()}`;
         }
 
+        if (IS_WIDGET) {
+            document.body.classList.add("widget-mode");
+        }
+
         applyTheme(loadTheme());
+
+        if (IS_WIDGET) {
+            // Виджет всегда показывает сегодня: фиксируем день и реальную неделю
+            state.day = getTodayIndex(new Date());
+            state.week = getRealWeekType(new Date());
+        }
+
         render();
         tickClock();
         setInterval(tickClock, 1000);
+
+        if (IS_WIDGET) {
+            // Обновляем подсветку «ИДЁТ СЕЙЧАС» и авто-переход через полночь:
+            // перерисовываем только при смене минуты, без лишних перезапусков анимаций
+            let lastWidgetMinute = -1;
+            setInterval(() => {
+                const now = new Date();
+                state.day = getTodayIndex(now);
+                state.week = getRealWeekType(now);
+                const minute = now.getHours() * 60 + now.getMinutes();
+                if (minute !== lastWidgetMinute) {
+                    lastWidgetMinute = minute;
+                    render();
+                }
+            }, 20000);
+        }
 
     </script>
 </body>
